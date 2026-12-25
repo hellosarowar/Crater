@@ -1,4 +1,4 @@
-Crater 0.1.1 - a desktop viewport for the Sculta 3D modeling engine
+Crater 0.1.2 - a desktop viewport for the Sculta 3D modeling engine
 ====================================================================
 
 Crater is a free, open-source GUI front end for Sculta

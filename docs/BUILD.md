@@ -38,8 +38,8 @@ Output in `dist/`:
 | --- | --- |
 | `crater.exe` | 7.4 MB |
 | `sculta-mcp.exe` | 6.9 MB |
-| `Crater-Setup-0.1.1.exe` | 15 MB |
-| `Crater-0.1.1.msi` | 5.3 MB |
+| `Crater-Setup-0.1.2.exe` | 15 MB |
+| `Crater-0.1.2.msi` | 5.3 MB |
 
 ## Toolchain note
 
@@ -68,7 +68,7 @@ cannot delete its own folder.
 **MSI** (`installer/wix/crater.wxs`, WiX v4 schema, x64, per-user):
 `LocalAppDataFolder\Programs\Crater` as the target, a component per file, desktop
 and Start Menu shortcuts on the main exe, `MajorUpgrade` for version changes, and
-the logo as `ARPPRODUCTICON`. Test install: `msiexec /i dist\Crater-0.1.1.msi /qn
+the logo as `ARPPRODUCTICON`. Test install: `msiexec /i dist\Crater-0.1.2.msi /qn
 /l*v msi.log`.
 
 ## Version bump
@@ -76,6 +76,22 @@ the logo as `ARPPRODUCTICON`. Test install: `msiexec /i dist\Crater-0.1.1.msi /q
 Change the version in `Cargo.toml`, `installer/Cargo.toml`, `const VERSION` in
 `installer/src/main.rs`, `Package@Version` in `installer/wix/crater.wxs`, `VER` in
 `build.sh`, and `README.txt`.
+
+## Cross-platform (Linux and macOS)
+
+Crater builds on Linux and macOS with the same `cargo build --release`, after
+cloning Sculta into `upstream/sculta` and building `sculta-mcp`. The Windows
+installer, MSI and setup EXE are Windows-only; on Linux and macOS the release
+ships a plain archive:
+
+- `Crater-linux-x86_64.tar.gz`: `crater`, `sculta-mcp`, a `.desktop` entry.
+- `Crater-macos-x86_64.zip` / `.dmg`: `Crater.app` bundle with `crater` and
+  `sculta-mcp` inside `Contents/MacOS`.
+
+A GitHub Actions workflow (`.github/workflows/build.yml`) builds all three
+operating systems on every tag push and attaches the archives to the GitHub
+release. `find_server()` in `mcp.rs` already looks next to the executable, so
+`sculta-mcp` is found inside the bundle or archive without extra setup.
 
 ## Checks
 

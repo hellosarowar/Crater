@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.2
+
+- Render panel: render a high-quality image (PNG or SVG blueprint) with the
+  Sculta server; choose view, size, mode (shaded/section/wire/scale), whole
+  scene or one part. The result shows as a preview in the panel.
+- Left panel reorganised into collapsible sections to reduce clutter.
+- Cross-platform: builds on Linux and macOS; GitHub Actions workflow builds
+  and publishes archives for all three operating systems.
+- Documentation: SEO keywords (Blender alternative, Sculta alternative),
+  Render and cross-platform sections, usage and build notes updated.
+
 ## 0.1.1
 
 - Object rotation: Rotate X/Y/Z sliders, **Reset rotation**, **Auto spin Y**.

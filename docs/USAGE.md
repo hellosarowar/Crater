@@ -74,6 +74,26 @@ only change the extension of the path.
 
 The viewport always uses a temporary OBJ in `%TEMP%\crater\crater_preview.obj`.
 
+## Render (via MCP)
+
+Renders a high-quality image of the model with the Sculta server (zero-GPU,
+software). The result is shown as a small preview under the button and saved to
+the path you choose.
+
+| Control | What it does |
+| --- | --- |
+| Path field | Output file. `.png` for a raster image, `.svg` for a 2D blueprint. |
+| Format | `png` or `svg`. |
+| View | `iso`, `front`, `back`, `left`, `right`, `top`, `quad` (four orthographic views). |
+| Size | Square image side in pixels: 256, 512, 1024 or 2048. |
+| Mode | `shaded` (studio), `section` (cutaway), `wire` (clay + edges), `scale` (dimensions). |
+| Whole scene | Render every part. Untick to render one part by name. |
+| **Render** | Sends one MCP `export` call and shows the returned PNG. |
+
+The left panel sections are collapsible: click the triangle next to a section
+name to hide it. Script, Camera, Object rotation and Display are open by
+default; the rest are closed.
+
 ## Server
 
 | Control | What it does |
