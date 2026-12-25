@@ -1,0 +1,141 @@
+name: Build Crater
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            archive: zip
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            archive: tar.gz
+          - os: macos-latest
+            target: x86_64-apple-darwin
+            archive: tar.gz
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "."
+
+      - name: Clone Sculta
+        run: git clone --depth 1 https://github.com/wrong-nebula/sculta.git upstream/sculta
+
+      - name: Build sculta-mcp
+        working-directory: upstream/sculta
+        run: cargo build --release -p sculta-mcp
+
+      - name: Build Crater
+        run: cargo build --release
+
+      - name: Stage files (Windows)
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        run: |
+          $stage = "stage/crater"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item target/release/crater.exe $stage/
+          Copy-Item upstream/sculta/target/release/sculta-mcp.exe $stage/
+          Copy-Item README.txt $stage/
+          Copy-Item assets/icon.ico $stage/
+          Compress-Archive -Path "$stage/*" -DestinationPath "Crater-windows-x86_64.zip" -Force
+
+      - name: Stage files (Linux)
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          set -e
+          stage="stage/crater"
+          mkdir -p "$stage"
+          cp target/release/crater "$stage/"
+          cp upstream/sculta/target/release/sculta-mcp "$stage/"
+          cp README.txt "$stage/"
+          chmod +x "$stage/crater" "$stage/sculta-mcp"
+          # simple .desktop entry
+          mkdir -p "$stage/share/applications"
+          cat > "$stage/share/applications/crater.desktop" <<'EOF'
+          [Desktop Entry]
+          Name=Crater
+          Comment=Desktop viewport for the Sculta 3D modeling engine
+          Exec=crater
+          Icon=crater
+          Type=Application
+          Categories=Graphics;3DGraphics;
+          EOF
+          tar -czf Crater-linux-x86_64.tar.gz -C stage crater
+
+      - name: Stage files (macOS)
+        if: matrix.os == 'macos-latest'
+        run: |
+          set -e
+          app="Crater.app"
+          mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+          cp target/release/crater "$app/Contents/MacOS/crater"
+          cp upstream/sculta/target/release/sculta-mcp "$app/Contents/MacOS/sculta-mcp"
+          chmod +x "$app/Contents/MacOS/crater" "$app/Contents/MacOS/sculta-mcp"
+          cat > "$app/Contents/Info.plist" <<'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleName</key><string>Crater</string>
+            <key>CFBundleDisplayName</key><string>Crater</string>
+            <key>CFBundleIdentifier</key><string>com.hellosarowar.crater</string>
+            <key>CFBundleVersion</key><string>0.1.1</string>
+            <key>CFBundleShortVersionString</key><string>0.1.1</string>
+            <key>CFBundleExecutable</key><string>crater</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+            <key>LSMinimumSystemVersion</key><string>11.0</string>
+          </dict>
+          </plist>
+          EOF
+          # copy icon png as resource (best-effort)
+          cp assets/icon-256.png "$app/Contents/Resources/icon.png" 2>/dev/null || true
+          zip -r Crater-macos-x86_64.zip "$app"
+          # also build a dmg
+          hdiutil create -volname "Crater" -srcfolder "$app" -ov -format UDZO Crater-macos-x86_64.dmg
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Crater-${{ matrix.os }}
+          path: |
+            Crater-windows-x86_64.zip
+            Crater-linux-x86_64.tar.gz
+            Crater-macos-x86_64.zip
+            Crater-macos-x86_64.dmg
+          if-no-files-found: ignore
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Publish to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/**/*
