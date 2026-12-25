@@ -170,7 +170,7 @@ fn write_registry(dir: &Path, uninstaller: &Path) -> Result<(), String> {
         "New-Item -Path '{key}' -Force | Out-Null; \
          Set-ItemProperty -Path '{key}' -Name DisplayName -Value 'Crater'; \
          Set-ItemProperty -Path '{key}' -Name DisplayVersion -Value '{VERSION}'; \
-         Set-ItemProperty -Path '{key}' -Name Publisher -Value 'Crater (Sculta MCP viewport)'; \
+         Set-ItemProperty -Path '{key}' -Name Publisher -Value 'Crater'; \
          Set-ItemProperty -Path '{key}' -Name InstallLocation -Value '{}'; \
          Set-ItemProperty -Path '{key}' -Name DisplayIcon -Value '{}'; \
          Set-ItemProperty -Path '{key}' -Name UninstallString -Value '\"{}\" --uninstall'; \

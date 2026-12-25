@@ -461,7 +461,7 @@ impl App {
                 ui.add_space(4.0);
                 ui.horizontal(|ui| {
                     ui.strong("Crater");
-                    ui.label(egui::RichText::new("Sculta MCP viewport").weak().small());
+                    ui.label(egui::RichText::new("MCP viewport").weak().small());
                 });
                 ui.separator();
 

@@ -58,7 +58,7 @@ fn main() -> eframe::Result<()> {
     let mut vp = egui::ViewportBuilder::default()
         .with_inner_size([1280.0, 820.0])
         .with_min_inner_size([720.0, 480.0])
-        .with_title("Crater - Sculta viewport");
+        .with_title("Crater");
     if let Some(icon) = load_app_icon() {
         vp = vp.with_icon(icon);
     }
