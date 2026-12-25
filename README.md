@@ -31,13 +31,27 @@ see a model while you change it.
   export path in one JSON file.
 - MCP log panel shows every reply from the server.
 
-## Install (Windows)
+## Install
+
+**Windows**
 
 | File | What it does |
 | --- | --- |
-| `dist/Crater-0.1.2.msi` | Windows Installer package. Double-click to install. |
-| `dist/Crater-Setup-0.1.2.exe` | Small self-extracting setup. Silent mode: `--silent`. |
-| `dist/crater.exe` + `dist/sculta-mcp.exe` | Portable copy. Keep both files in one folder. |
+| `Crater-0.1.2.msi` | Windows Installer package. Double-click to install. |
+| `Crater-Setup-0.1.2.exe` | Small self-extracting setup. Silent mode: `--silent`. |
+| `crater.exe` + `sculta-mcp.exe` | Portable copy. Keep both files in one folder. |
+
+**Linux** (x86_64)
+
+- `Crater-linux-x86_64.tar.gz`: extract, then run `./crater` (keep `sculta-mcp` next to it).
+- A `.desktop` entry is included for menu integration.
+
+**macOS** (x86_64)
+
+- `Crater-macos-x86_64.dmg` or `.zip`: drag `Crater.app` to Applications. `sculta-mcp` is inside the bundle.
+
+All three platforms are built by the GitHub Actions workflow on every tag push.
+See [docs/BUILD.md](docs/BUILD.md).
 
 The installers put `crater.exe` and `sculta-mcp.exe` in
 `%LOCALAPPDATA%\Programs\Crater`, add a desktop shortcut and a Start Menu entry,
@@ -65,7 +79,7 @@ More in [docs/USAGE.md](docs/USAGE.md). For the Sculta language itself, see the
 
 ## Requirements
 
-- Windows 10 or 11 (x64)
+- Windows 10 or 11, Linux (x86_64) or macOS (x86_64)
 - OpenGL 3.3 or newer for the window (the 3D view itself is a CPU rasterizer, so
   its picture does not depend on the graphics driver)
 
