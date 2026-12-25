@@ -1,7 +1,12 @@
 Crater 0.1.1 - a desktop viewport for the Sculta 3D modeling engine
 ====================================================================
 
-Crater is a GUI front end for Sculta (github.com/wrong-nebula/sculta).
+Crater is a free, open-source GUI front end for Sculta
+(github.com/wrong-nebula/sculta). It is a lightweight Blender alternative
+and Sculta alternative for parametric 3D modeling on Windows: write code,
+see the part live, rotate and inspect it, then export to OBJ, STL, GLB,
+3MF, STEP or PNG.
+
 Sculta itself has no window: it is a headless modeling engine that speaks
 MCP (Model Context Protocol). Crater is an MCP client with a live 3D view.
 
@@ -41,6 +46,13 @@ If the app says "sculta-mcp missing"
 Keep sculta-mcp.exe in the same folder as crater.exe, or set the
 environment variable CRATER_MCP_PATH to the full path of sculta-mcp.exe
 and press Reconnect.
+
+Keywords
+--------
+Blender alternative, Sculta alternative, 3D modeling software, parametric
+CAD, Rust GUI, desktop 3D viewport, open source 3D modeller, MCP client,
+Sculta viewport, STL export, OBJ export, GLB export, STEP export, 3MF
+export, Windows 3D app.
 
 Licence
 -------

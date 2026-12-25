@@ -1,9 +1,16 @@
 # Crater
 
-Crater is an open-source desktop viewport for **Sculta**, a headless 3D modeling
-engine written in Rust. Sculta has no window of its own: it runs as a command line
-tool and as an MCP server (Model Context Protocol). Crater is an MCP client with a
-live 3D view, so you can see a model while you change it.
+**Crater** is a free, open-source desktop 3D viewport and GUI for **Sculta**, a
+headless 3D modeling engine written in Rust. It is a lightweight **Blender
+alternative** and **Sculta alternative** for parametric 3D modeling on Windows:
+write code, see the part live, rotate and inspect it, then export to OBJ, STL,
+GLB, 3MF, STEP or PNG.
+
+Crater is built in Rust with egui. It talks to Sculta only through the
+`sculta-mcp` MCP server (Model Context Protocol), so the 3D view stays in sync
+with the model. Sculta has no window of its own: it runs as a command line tool
+and as an MCP server. Crater is the MCP client with a live 3D view, so you can
+see a model while you change it.
 
 ![Crater](docs/screenshot.png)
 
@@ -82,6 +89,13 @@ MSI. See [docs/BUILD.md](docs/BUILD.md).
 | [docs/BUILD.md](docs/BUILD.md) | Toolchain, build steps, installer notes |
 | [NOTICE.md](NOTICE.md) | Credits, third-party software, trademarks |
 | [CHANGELOG.md](CHANGELOG.md) | Release notes |
+
+## Keywords (for search)
+
+Blender alternative, Sculta alternative, 3D modeling software, parametric CAD,
+Rust GUI, desktop 3D viewport, open source 3D modeller, MCP client, Sculta
+viewport, STL export, OBJ export, GLB export, STEP export, 3MF export, Windows
+3D app.
 
 ## Licence
 

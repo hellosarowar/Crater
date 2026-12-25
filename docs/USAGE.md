@@ -55,7 +55,7 @@ position. It is a view-only transform, like the camera.
 | Wire | Draws the triangle edges. |
 | Smooth | Smooth (averaged) vertex normals instead of flat per-face normals. |
 | render scale | Size of the software render buffer, 0.4 to 1.5 times the window. Lower is faster, higher is sharper. |
-| Model / Sky / Sky | Model colour, and top and bottom colour of the background gradient. |
+| Model / Sky top / Sky bottom | Model colour, and top and bottom colour of the background gradient. |
 
 ## Export (via MCP)
 
