@@ -456,7 +456,7 @@ impl App {
     fn side_panel(&mut self, ctx: &egui::Context) {
         egui::SidePanel::left("controls")
             .resizable(true)
-            .default_width(320.0)
+            .default_width(300.0)
             .show(ctx, |ui| {
                 ui.add_space(4.0);
                 ui.horizontal(|ui| {
@@ -465,253 +465,279 @@ impl App {
                 });
                 ui.separator();
 
-                ui.label("Script (Sculta-Pipe)");
-                egui::ScrollArea::vertical()
-                    .id_source("script_scroll")
-                    .max_height(150.0)
+                let mut changed = false;
+
+                // Script
+                egui::CollapsingHeader::new("Script (Sculta-Pipe)")
+                    .default_open(true)
                     .show(ui, |ui| {
+                        egui::ScrollArea::vertical()
+                            .id_source("script_scroll")
+                            .max_height(120.0)
+                            .show(ui, |ui| {
+                                ui.add(
+                                    egui::TextEdit::multiline(&mut self.script)
+                                        .code_editor()
+                                        .desired_rows(6)
+                                        .desired_width(f32::INFINITY),
+                                );
+                            });
+                        ui.horizontal_wrapped(|ui| {
+                            if ui.button("Evaluate").clicked() {
+                                self.evaluate();
+                            }
+                            egui::ComboBox::from_id_source("samples")
+                                .selected_text("Samples")
+                                .show_ui(ui, |ui| {
+                                    for (name, code) in SAMPLES {
+                                        if ui.selectable_label(false, *name).clicked() {
+                                            self.script = (*code).to_string();
+                                            self.dirty = true;
+                                        }
+                                    }
+                                });
+                        });
+                    });
+
+                // Camera
+                egui::CollapsingHeader::new("Camera")
+                    .default_open(true)
+                    .show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            changed |= ui
+                                .checkbox(&mut self.lock_camera, "Fix camera position")
+                                .changed();
+                            if self.lock_camera {
+                                ui.label(egui::RichText::new("locked").weak().small());
+                            }
+                        });
+                        ui.horizontal_wrapped(|ui| {
+                            for (name, yaw, pitch) in PRESET_VIEWS {
+                                if ui.small_button(*name).clicked() {
+                                    self.cam.yaw = *yaw;
+                                    self.cam.pitch = *pitch;
+                                    changed = true;
+                                }
+                            }
+                        });
+                        if ui.button("Frame model").clicked() {
+                            if let Some(m) = &self.mesh {
+                                self.cam.frame(m);
+                            }
+                            changed = true;
+                        }
+                        ui.add_enabled_ui(!self.lock_camera, |ui| {
+                            changed |= ui
+                                .add(egui::Slider::new(&mut self.cam.yaw, -6.3..=6.3).text("yaw"))
+                                .changed();
+                            changed |= ui
+                                .add(egui::Slider::new(&mut self.cam.pitch, -1.5..=1.5).text("pitch"))
+                                .changed();
+                            changed |= ui
+                                .add(egui::Slider::new(&mut self.cam.dist, 0.2..=200.0).text("distance"))
+                                .changed();
+                            changed |= ui
+                                .add(egui::Slider::new(&mut self.cam.fov_deg, 15.0..=90.0).text("fov"))
+                                .changed();
+                        });
+                    });
+
+                // Object rotation
+                egui::CollapsingHeader::new("Object rotation")
+                    .default_open(true)
+                    .show(ui, |ui| {
+                        for (i, axis) in ["Rotate X", "Rotate Y", "Rotate Z"].iter().enumerate() {
+                            changed |= ui
+                                .add(egui::Slider::new(&mut self.rot_deg[i], -180.0..=180.0).text(*axis))
+                                .changed();
+                        }
+                        ui.horizontal(|ui| {
+                            if ui.button("Reset rotation").clicked() {
+                                self.rot_deg = [0.0, 0.0, 0.0];
+                                changed = true;
+                            }
+                            changed |= ui.checkbox(&mut self.auto_spin, "Auto spin Y").changed();
+                        });
+                    });
+
+                // Display
+                egui::CollapsingHeader::new("Display")
+                    .default_open(true)
+                    .show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            changed |= ui.checkbox(&mut self.set.grid, "Grid").changed();
+                            changed |= ui.checkbox(&mut self.set.wireframe, "Wire").changed();
+                            changed |= ui.checkbox(&mut self.set.smooth, "Smooth").changed();
+                        });
                         ui.add(
-                            egui::TextEdit::multiline(&mut self.script)
-                                .code_editor()
-                                .desired_rows(7)
-                                .desired_width(f32::INFINITY),
+                            egui::Slider::new(&mut self.render_scale, 0.4..=1.5).text("render scale"),
                         );
                     });
 
-                ui.horizontal_wrapped(|ui| {
-                    if ui.button("Evaluate").clicked() {
-                        self.evaluate();
-                    }
-                    egui::ComboBox::from_id_source("samples")
-                        .selected_text("Samples")
-                        .show_ui(ui, |ui| {
-                            for (name, code) in SAMPLES {
-                                if ui.selectable_label(false, *name).clicked() {
-                                    self.script = (*code).to_string();
-                                    self.dirty = true;
-                                }
+                // Colours
+                egui::CollapsingHeader::new("Colours")
+                    .default_open(false)
+                    .show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            ui.label("Model");
+                            if ui.color_edit_button_srgb(&mut self.model_color).changed() {
+                                changed = true;
+                            }
+                            ui.label("Sky");
+                            if ui.color_edit_button_srgb(&mut self.bg_top).changed() {
+                                changed = true;
+                            }
+                            if ui.color_edit_button_srgb(&mut self.bg_bottom).changed() {
+                                changed = true;
                             }
                         });
-                });
+                    });
 
-                ui.separator();
-                ui.label(egui::RichText::new("Project (.ctr)").strong());
-                ui.add(
-                    egui::TextEdit::singleline(&mut self.project_path)
-                        .desired_width(f32::INFINITY)
-                        .hint_text("C:\\path\\model.ctr"),
-                );
-                ui.horizontal(|ui| {
-                    if ui.button("Save .ctr").clicked() {
-                        self.save_project();
-                    }
-                    if ui.button("Open .ctr").clicked() {
-                        self.open_project();
-                    }
-                });
-
-                ui.separator();
-                ui.label(egui::RichText::new("Camera").strong());
-                let mut changed = false;
-                ui.horizontal(|ui| {
-                    changed |= ui
-                        .checkbox(&mut self.lock_camera, "Fix camera position")
-                        .changed();
-                    if self.lock_camera {
-                        ui.label(egui::RichText::new("locked").weak().small());
-                    }
-                });
-                ui.horizontal_wrapped(|ui| {
-                    for (name, yaw, pitch) in PRESET_VIEWS {
-                        if ui.small_button(*name).clicked() {
-                            self.cam.yaw = *yaw;
-                            self.cam.pitch = *pitch;
-                            changed = true;
-                        }
-                    }
-                });
-                if ui.button("Frame model").clicked() {
-                    if let Some(m) = &self.mesh {
-                        self.cam.frame(m);
-                    }
-                    changed = true;
-                }
-                ui.add_enabled_ui(!self.lock_camera, |ui| {
-                    changed |= ui
-                        .add(egui::Slider::new(&mut self.cam.yaw, -6.3..=6.3).text("yaw"))
-                        .changed();
-                    changed |= ui
-                        .add(egui::Slider::new(&mut self.cam.pitch, -1.5..=1.5).text("pitch"))
-                        .changed();
-                    changed |= ui
-                        .add(egui::Slider::new(&mut self.cam.dist, 0.2..=200.0).text("distance"))
-                        .changed();
-                    changed |= ui
-                        .add(egui::Slider::new(&mut self.cam.fov_deg, 15.0..=90.0).text("fov"))
-                        .changed();
-                });
-
-                ui.separator();
-                ui.label(egui::RichText::new("Object rotation").strong());
-                for (i, axis) in ["Rotate X", "Rotate Y", "Rotate Z"].iter().enumerate() {
-                    changed |= ui
-                        .add(egui::Slider::new(&mut self.rot_deg[i], -180.0..=180.0).text(*axis))
-                        .changed();
-                }
-                ui.horizontal(|ui| {
-                    if ui.button("Reset rotation").clicked() {
-                        self.rot_deg = [0.0, 0.0, 0.0];
-                        changed = true;
-                    }
-                    changed |= ui.checkbox(&mut self.auto_spin, "Auto spin Y").changed();
-                });
-
-                ui.separator();
-                ui.label(egui::RichText::new("Display").strong());
-                ui.horizontal(|ui| {
-                    changed |= ui.checkbox(&mut self.set.grid, "Grid").changed();
-                    changed |= ui.checkbox(&mut self.set.wireframe, "Wire").changed();
-                    changed |= ui.checkbox(&mut self.set.smooth, "Smooth").changed();
-                });
-                ui.add(
-                    egui::Slider::new(&mut self.render_scale, 0.4..=1.5).text("render scale"),
-                );
-
-                ui.separator();
-                ui.label(egui::RichText::new("Colours").strong());
-                ui.horizontal(|ui| {
-                    ui.label("Model");
-                    if ui.color_edit_button_srgb(&mut self.model_color).changed() {
-                        changed = true;
-                    }
-                    ui.label("Sky");
-                    if ui.color_edit_button_srgb(&mut self.bg_top).changed() {
-                        changed = true;
-                    }
-                    if ui.color_edit_button_srgb(&mut self.bg_bottom).changed() {
-                        changed = true;
-                    }
-                });
-
-                ui.separator();
-                ui.label(egui::RichText::new("Render (via MCP)").strong());
-                ui.add(
-                    egui::TextEdit::singleline(&mut self.render_path)
-                        .desired_width(f32::INFINITY)
-                        .hint_text("C:\\path\\render.png"),
-                );
-                ui.horizontal(|ui| {
-                    ui.label("Format");
-                    egui::ComboBox::from_id_source("render_format")
-                        .selected_text(RENDER_FORMATS[self.render_format])
-                        .show_ui(ui, |ui| {
-                            for (i, n) in RENDER_FORMATS.iter().enumerate() {
-                                if ui.selectable_value(&mut self.render_format, i, *n).changed() {
-                                    self.dirty = true;
-                                }
-                            }
-                        });
-                    ui.label("View");
-                    egui::ComboBox::from_id_source("render_view")
-                        .selected_text(RENDER_VIEWS[self.render_view])
-                        .show_ui(ui, |ui| {
-                            for (i, n) in RENDER_VIEWS.iter().enumerate() {
-                                ui.selectable_value(&mut self.render_view, i, *n);
-                            }
-                        });
-                });
-                ui.horizontal(|ui| {
-                    ui.label("Size");
-                    egui::ComboBox::from_id_source("render_size")
-                        .selected_text(format!("{} px", RENDER_SIZES[self.render_size]))
-                        .show_ui(ui, |ui| {
-                            for (i, n) in RENDER_SIZES.iter().enumerate() {
-                                ui.selectable_value(&mut self.render_size, i, format!("{} px", n));
-                            }
-                        });
-                    ui.label("Mode");
-                    egui::ComboBox::from_id_source("render_mode")
-                        .selected_text(RENDER_MODES[self.render_mode])
-                        .show_ui(ui, |ui| {
-                            for (i, n) in RENDER_MODES.iter().enumerate() {
-                                ui.selectable_value(&mut self.render_mode, i, *n);
-                            }
-                        });
-                });
-                ui.horizontal(|ui| {
-                    ui.checkbox(&mut self.render_scene, "Whole scene");
-                    if !self.render_scene {
+                // Render
+                egui::CollapsingHeader::new("Render (via MCP)")
+                    .default_open(false)
+                    .show(ui, |ui| {
                         ui.add(
-                            egui::TextEdit::singleline(&mut self.render_part)
-                                .desired_width(90.0)
-                                .hint_text("part name"),
+                            egui::TextEdit::singleline(&mut self.render_path)
+                                .desired_width(f32::INFINITY)
+                                .hint_text("C:\\path\\render.png"),
                         );
-                    }
-                });
-                ui.horizontal(|ui| {
-                    if ui.button("Render").clicked() {
-                        self.render_now();
-                    }
-                });
-                // Upload the decoded render to a texture on the first frame after
-                // it arrived, then keep showing it.
-                if self.rendered_dirty {
-                    if let Some(rgba) = &self.rendered_rgba {
-                        let (w, h) = self.rendered_size;
-                        let image = egui::ColorImage::from_rgba_unmultiplied([w, h], rgba);
-                        match &mut self.rendered_texture {
-                            Some(t) => t.set(image, egui::TextureOptions::LINEAR),
-                            None => {
-                                self.rendered_texture =
-                                    Some(ctx.load_texture("crater-rendered", image, egui::TextureOptions::LINEAR))
+                        ui.horizontal(|ui| {
+                            ui.label("Format");
+                            egui::ComboBox::from_id_source("render_format")
+                                .selected_text(RENDER_FORMATS[self.render_format])
+                                .show_ui(ui, |ui| {
+                                    for (i, n) in RENDER_FORMATS.iter().enumerate() {
+                                        if ui.selectable_value(&mut self.render_format, i, *n).changed() {
+                                            self.dirty = true;
+                                        }
+                                    }
+                                });
+                            ui.label("View");
+                            egui::ComboBox::from_id_source("render_view")
+                                .selected_text(RENDER_VIEWS[self.render_view])
+                                .show_ui(ui, |ui| {
+                                    for (i, n) in RENDER_VIEWS.iter().enumerate() {
+                                        ui.selectable_value(&mut self.render_view, i, *n);
+                                    }
+                                });
+                        });
+                        ui.horizontal(|ui| {
+                            ui.label("Size");
+                            egui::ComboBox::from_id_source("render_size")
+                                .selected_text(format!("{} px", RENDER_SIZES[self.render_size]))
+                                .show_ui(ui, |ui| {
+                                    for (i, n) in RENDER_SIZES.iter().enumerate() {
+                                        ui.selectable_value(&mut self.render_size, i, format!("{} px", n));
+                                    }
+                                });
+                            ui.label("Mode");
+                            egui::ComboBox::from_id_source("render_mode")
+                                .selected_text(RENDER_MODES[self.render_mode])
+                                .show_ui(ui, |ui| {
+                                    for (i, n) in RENDER_MODES.iter().enumerate() {
+                                        ui.selectable_value(&mut self.render_mode, i, *n);
+                                    }
+                                });
+                        });
+                        ui.horizontal(|ui| {
+                            ui.checkbox(&mut self.render_scene, "Whole scene");
+                            if !self.render_scene {
+                                ui.add(
+                                    egui::TextEdit::singleline(&mut self.render_part)
+                                        .desired_width(90.0)
+                                        .hint_text("part name"),
+                                );
+                            }
+                        });
+                        ui.horizontal(|ui| {
+                            if ui.button("Render").clicked() {
+                                self.render_now();
+                            }
+                        });
+                        if self.rendered_dirty {
+                            if let Some(rgba) = &self.rendered_rgba {
+                                let (w, h) = self.rendered_size;
+                                let image = egui::ColorImage::from_rgba_unmultiplied([w, h], rgba);
+                                match &mut self.rendered_texture {
+                                    Some(t) => t.set(image, egui::TextureOptions::LINEAR),
+                                    None => {
+                                        self.rendered_texture =
+                                            Some(ctx.load_texture("crater-rendered", image, egui::TextureOptions::LINEAR))
+                                    }
+                                }
+                            }
+                            self.rendered_dirty = false;
+                        }
+                        if let Some(tex) = &self.rendered_texture {
+                            let (w, h) = self.rendered_size;
+                            if w > 0 && h > 0 {
+                                let scale = (260.0 / w.max(1) as f32).min(1.0);
+                                let size = egui::vec2(w as f32 * scale, h as f32 * scale);
+                                ui.add(egui::Image::new((tex.id(), size)));
+                                ui.label(egui::RichText::new(format!("{} x {}", w, h)).small().weak());
                             }
                         }
-                    }
-                    self.rendered_dirty = false;
-                }
-                if let Some(tex) = &self.rendered_texture {
-                    let (w, h) = self.rendered_size;
-                    if w > 0 && h > 0 {
-                        let scale = (260.0 / w.max(1) as f32).min(1.0);
-                        let size = egui::vec2(w as f32 * scale, h as f32 * scale);
-                        ui.add(egui::Image::new((tex.id(), size)));
-                        ui.label(egui::RichText::new(format!("{} x {}", w, h)).small().weak());
-                    }
-                }
+                    });
 
-                ui.separator();
-                ui.label(egui::RichText::new("Export (via MCP)").strong());
-                ui.add(
-                    egui::TextEdit::singleline(&mut self.export_path)
-                        .desired_width(f32::INFINITY)
-                        .hint_text("C:\\path\\model.obj"),
-                );
-                ui.horizontal_wrapped(|ui| {
-                    for ext in ["obj", "stl", "glb", "3mf", "step", "png"] {
-                        if ui.button(ext.to_uppercase()).clicked() {
-                            let p = with_ext(&self.export_path, ext);
-                            self.export(&p);
+                // Export
+                egui::CollapsingHeader::new("Export (via MCP)")
+                    .default_open(false)
+                    .show(ui, |ui| {
+                        ui.add(
+                            egui::TextEdit::singleline(&mut self.export_path)
+                                .desired_width(f32::INFINITY)
+                                .hint_text("C:\\path\\model.obj"),
+                        );
+                        ui.horizontal_wrapped(|ui| {
+                            for ext in ["obj", "stl", "glb", "3mf", "step", "png"] {
+                                if ui.button(ext.to_uppercase()).clicked() {
+                                    let p = with_ext(&self.export_path, ext);
+                                    self.export(&p);
+                                }
+                            }
+                        });
+                    });
+
+                // Project
+                egui::CollapsingHeader::new("Project (.ctr)")
+                    .default_open(false)
+                    .show(ui, |ui| {
+                        ui.add(
+                            egui::TextEdit::singleline(&mut self.project_path)
+                                .desired_width(f32::INFINITY)
+                                .hint_text("C:\\path\\model.ctr"),
+                        );
+                        ui.horizontal(|ui| {
+                            if ui.button("Save .ctr").clicked() {
+                                self.save_project();
+                            }
+                            if ui.button("Open .ctr").clicked() {
+                                self.open_project();
+                            }
+                        });
+                    });
+
+                // Server
+                egui::CollapsingHeader::new("Server")
+                    .default_open(false)
+                    .show(ui, |ui| {
+                        ui.add(
+                            egui::TextEdit::singleline(&mut self.server_path)
+                                .desired_width(f32::INFINITY)
+                                .hint_text("path to sculta-mcp.exe"),
+                        );
+                        ui.horizontal(|ui| {
+                            if ui.button("Reconnect").clicked() {
+                                self.client = None;
+                                self.connect();
+                            }
+                            ui.label(egui::RichText::new(&self.status).small());
+                        });
+                        if let Some(err) = &self.conn_error {
+                            ui.colored_label(egui::Color32::from_rgb(220, 120, 110), err);
                         }
-                    }
-                });
-
-                ui.separator();
-                ui.label(egui::RichText::new("Server").strong());
-                ui.add(
-                    egui::TextEdit::singleline(&mut self.server_path)
-                        .desired_width(f32::INFINITY)
-                        .hint_text("path to sculta-mcp.exe"),
-                );
-                ui.horizontal(|ui| {
-                    if ui.button("Reconnect").clicked() {
-                        self.client = None;
-                        self.connect();
-                    }
-                    ui.label(egui::RichText::new(&self.status).small());
-                });
-                if let Some(err) = &self.conn_error {
-                    ui.colored_label(egui::Color32::from_rgb(220, 120, 110), err);
-                }
+                    });
 
                 if changed {
                     self.dirty = true;
@@ -895,11 +921,11 @@ pub fn project_smoke(path: &str) -> Result<(), String> {
 }
 
 fn default_project_path() -> String {
-    let base = std::env::var_os("USERPROFILE")
+    let home = std::env::var_os("USERPROFILE")
+        .or_else(|| std::env::var_os("HOME"))
         .map(std::path::PathBuf::from)
-        .unwrap_or_else(|| dirs_temp("crater"))
-        .join("Documents")
-        .join("Crater");
+        .unwrap_or_else(|| dirs_temp("crater"));
+    let base = home.join("Documents").join("Crater");
     let _ = std::fs::create_dir_all(&base);
     base.join("project.ctr").display().to_string()
 }

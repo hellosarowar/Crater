@@ -14,7 +14,7 @@ static MCP: &[u8] = include_bytes!("../payload/sculta-mcp.exe");
 static README: &[u8] = include_bytes!("../payload/README.txt");
 static ICON: &[u8] = include_bytes!("../payload/icon.ico");
 
-const VERSION: &str = "0.1.1";
+const VERSION: &str = "0.1.2";
 const APP_NAME: &str = "Crater";
 
 fn main() {

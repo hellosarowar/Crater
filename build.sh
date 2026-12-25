@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 TC="+stable-x86_64-pc-windows-gnu" # this machine has no MSVC linker
 MCP="upstream/sculta/target/release/sculta-mcp.exe"
-VER="0.1.1"
+VER="0.1.2"
 
 if [ ! -f "$MCP" ]; then
   echo "== building sculta-mcp (first run only) =="

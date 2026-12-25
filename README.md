@@ -35,8 +35,8 @@ see a model while you change it.
 
 | File | What it does |
 | --- | --- |
-| `dist/Crater-0.1.1.msi` | Windows Installer package. Double-click to install. |
-| `dist/Crater-Setup-0.1.1.exe` | Small self-extracting setup. Silent mode: `--silent`. |
+| `dist/Crater-0.1.2.msi` | Windows Installer package. Double-click to install. |
+| `dist/Crater-Setup-0.1.2.exe` | Small self-extracting setup. Silent mode: `--silent`. |
 | `dist/crater.exe` + `dist/sculta-mcp.exe` | Portable copy. Keep both files in one folder. |
 
 The installers put `crater.exe` and `sculta-mcp.exe` in

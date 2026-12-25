@@ -6,8 +6,8 @@ cd "$(dirname "$0")/.."
 export TOKEN=$(node -e "const fs=require('fs');const u=new URL(fs.readFileSync(process.env.HOME+'/.git-credentials','utf8').trim());process.stdout.write(u.password);")
 OWNER="hellosarowar"
 REPO="Crater"
-TAG="v0.1.1"
-NAME="Crater 0.1.1"
+TAG="v0.1.2"
+NAME="Crater 0.1.2"
 export REL="$PWD/.release.json"
 export OUT="$PWD/.release.out"
 export UPL="$PWD/.upload.out"
@@ -35,7 +35,7 @@ node -e "const fs=require('fs');const r=JSON.parse(fs.readFileSync(process.env.O
 UPLOAD_URL=$(node -e "const fs=require('fs');const r=JSON.parse(fs.readFileSync(process.env.OUT,'utf8')); process.stdout.write((r.upload_url||'').replace(/\{\?name,label\}/,''))")
 if [ -z "$UPLOAD_URL" ]; then echo "no upload url"; cat "$OUT"; exit 1; fi
 
-for f in dist/crater.exe dist/sculta-mcp.exe dist/Crater-Setup-0.1.1.exe dist/Crater-0.1.1.msi dist/README.txt dist/icon.ico; do
+for f in dist/crater.exe dist/sculta-mcp.exe dist/Crater-Setup-0.1.2.exe dist/Crater-0.1.2.msi dist/README.txt dist/icon.ico; do
   base=$(basename "$f")
   echo "uploading $base ($(stat -c%s "$f") bytes)"
   curl -sS -X POST "$UPLOAD_URL?name=$base" \

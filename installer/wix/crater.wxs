@@ -4,7 +4,7 @@
   <Package
       Name="Crater"
       Manufacturer="Crater (open source)"
-      Version="0.1.1"
+      Version="0.1.2"
       UpgradeCode="9B21C0B4-6E7D-4C0E-9F62-3E4A1C8F5D07"
       Scope="perUser"
       Compressed="yes"
