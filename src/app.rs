@@ -67,6 +67,19 @@ pub struct App {
     pending_first_eval: bool,
     show_log: bool,
     project_path: String,
+
+    // Render panel state.
+    render_format: usize,
+    render_view: usize,
+    render_size: usize,
+    render_mode: usize,
+    render_scene: bool,
+    render_path: String,
+    render_part: String,
+    rendered_rgba: Option<Vec<u8>>,
+    rendered_size: (usize, usize),
+    rendered_texture: Option<egui::TextureHandle>,
+    rendered_dirty: bool,
 }
 
 impl App {
@@ -99,6 +112,17 @@ impl App {
             pending_first_eval: true,
             show_log: true,
             project_path: default_project_path(),
+            render_format: 0,
+            render_view: 0,
+            render_size: 2,
+            render_mode: 0,
+            render_scene: true,
+            render_path: default_render_path(),
+            render_part: String::new(),
+            rendered_rgba: None,
+            rendered_size: (0, 0),
+            rendered_texture: None,
+            rendered_dirty: false,
         };
         app.connect();
         app
@@ -333,6 +357,102 @@ impl App {
         self.evaluate();
     }
 
+    /// Render the current scene to an image file through the MCP server and show
+    /// the result in the panel. The server does the actual drawing (zero-GPU).
+    fn render_now(&mut self) {
+        self.connect();
+        let Some(client) = self.client.as_mut() else {
+            self.status = "MCP not connected".to_string();
+            return;
+        };
+        let path = self.render_path.trim().to_string();
+        if path.is_empty() {
+            self.status = "Set a render path first".to_string();
+            return;
+        }
+        let format = RENDER_FORMATS[self.render_format];
+        let view = RENDER_VIEWS[self.render_view];
+        let size = RENDER_SIZES[self.render_size];
+        let mode = RENDER_MODES[self.render_mode];
+        let mut args = serde_json::json!({
+            "path": path,
+            "inline": true,
+            "size": size,
+            "view": view,
+            "mode": mode,
+        });
+        if self.render_scene {
+            args["scene"] = serde_json::json!(true);
+        } else {
+            let part = self.render_part.trim();
+            if !part.is_empty() {
+                args["part"] = serde_json::json!(part);
+            } else {
+                args["scene"] = serde_json::json!(true);
+            }
+        }
+        // SVG is a blueprint export: drop the raster-only arguments.
+        if format == "svg" {
+            args = serde_json::json!({
+                "path": path,
+                "scene": self.render_scene || self.render_part.trim().is_empty(),
+                "inline": false,
+            });
+            if !self.render_scene && !self.render_part.trim().is_empty() {
+                args["part"] = serde_json::json!(self.render_part.trim());
+            }
+        }
+        let started = std::time::Instant::now();
+        match client.call_tool("export", args) {
+            Ok(reply) => {
+                for line in reply.text.lines() {
+                    if !line.trim().is_empty() {
+                        self.log_line(line.to_string());
+                    }
+                }
+                if reply.is_error {
+                    self.status = "Render failed (see log)".to_string();
+                    return;
+                }
+                self.status = format!(
+                    "Rendered {} in {:.0} ms",
+                    path,
+                    started.elapsed().as_secs_f64() * 1000.0
+                );
+                // Show the rendered PNG in the panel if the server sent it.
+                if let Some(bytes) = reply.png {
+                    self.decode_rendered(&bytes);
+                } else if format == "png" {
+                    if let Ok(data) = std::fs::read(&path) {
+                        self.decode_rendered(&data);
+                    }
+                }
+            }
+            Err(e) => {
+                self.status = format!("Render error: {e}");
+                self.log_line(format!("ERR render: {e}"));
+            }
+        }
+    }
+
+    fn decode_rendered(&mut self, bytes: &[u8]) {
+        // Decode a PNG into RGBA so the panel can upload it as a texture.
+        let Ok(mut reader) = png::Decoder::new(std::io::Cursor::new(bytes)).read_info() else {
+            return;
+        };
+        let mut buf = vec![0; reader.output_buffer_size()];
+        let Ok(info) = reader.next_frame(&mut buf) else {
+            return;
+        };
+        if info.color_type != png::ColorType::Rgba {
+            return;
+        }
+        buf.truncate(info.width as usize * info.height as usize * 4);
+        self.rendered_rgba = Some(buf);
+        self.rendered_size = (info.width as usize, info.height as usize);
+        self.rendered_dirty = true;
+    }
+
     fn side_panel(&mut self, ctx: &egui::Context) {
         egui::SidePanel::left("controls")
             .resizable(true)
@@ -472,6 +592,92 @@ impl App {
                         changed = true;
                     }
                 });
+
+                ui.separator();
+                ui.label(egui::RichText::new("Render (via MCP)").strong());
+                ui.add(
+                    egui::TextEdit::singleline(&mut self.render_path)
+                        .desired_width(f32::INFINITY)
+                        .hint_text("C:\\path\\render.png"),
+                );
+                ui.horizontal(|ui| {
+                    ui.label("Format");
+                    egui::ComboBox::from_id_source("render_format")
+                        .selected_text(RENDER_FORMATS[self.render_format])
+                        .show_ui(ui, |ui| {
+                            for (i, n) in RENDER_FORMATS.iter().enumerate() {
+                                if ui.selectable_value(&mut self.render_format, i, *n).changed() {
+                                    self.dirty = true;
+                                }
+                            }
+                        });
+                    ui.label("View");
+                    egui::ComboBox::from_id_source("render_view")
+                        .selected_text(RENDER_VIEWS[self.render_view])
+                        .show_ui(ui, |ui| {
+                            for (i, n) in RENDER_VIEWS.iter().enumerate() {
+                                ui.selectable_value(&mut self.render_view, i, *n);
+                            }
+                        });
+                });
+                ui.horizontal(|ui| {
+                    ui.label("Size");
+                    egui::ComboBox::from_id_source("render_size")
+                        .selected_text(format!("{} px", RENDER_SIZES[self.render_size]))
+                        .show_ui(ui, |ui| {
+                            for (i, n) in RENDER_SIZES.iter().enumerate() {
+                                ui.selectable_value(&mut self.render_size, i, format!("{} px", n));
+                            }
+                        });
+                    ui.label("Mode");
+                    egui::ComboBox::from_id_source("render_mode")
+                        .selected_text(RENDER_MODES[self.render_mode])
+                        .show_ui(ui, |ui| {
+                            for (i, n) in RENDER_MODES.iter().enumerate() {
+                                ui.selectable_value(&mut self.render_mode, i, *n);
+                            }
+                        });
+                });
+                ui.horizontal(|ui| {
+                    ui.checkbox(&mut self.render_scene, "Whole scene");
+                    if !self.render_scene {
+                        ui.add(
+                            egui::TextEdit::singleline(&mut self.render_part)
+                                .desired_width(90.0)
+                                .hint_text("part name"),
+                        );
+                    }
+                });
+                ui.horizontal(|ui| {
+                    if ui.button("Render").clicked() {
+                        self.render_now();
+                    }
+                });
+                // Upload the decoded render to a texture on the first frame after
+                // it arrived, then keep showing it.
+                if self.rendered_dirty {
+                    if let Some(rgba) = &self.rendered_rgba {
+                        let (w, h) = self.rendered_size;
+                        let image = egui::ColorImage::from_rgba_unmultiplied([w, h], rgba);
+                        match &mut self.rendered_texture {
+                            Some(t) => t.set(image, egui::TextureOptions::LINEAR),
+                            None => {
+                                self.rendered_texture =
+                                    Some(ctx.load_texture("crater-rendered", image, egui::TextureOptions::LINEAR))
+                            }
+                        }
+                    }
+                    self.rendered_dirty = false;
+                }
+                if let Some(tex) = &self.rendered_texture {
+                    let (w, h) = self.rendered_size;
+                    if w > 0 && h > 0 {
+                        let scale = (260.0 / w.max(1) as f32).min(1.0);
+                        let size = egui::vec2(w as f32 * scale, h as f32 * scale);
+                        ui.add(egui::Image::new((tex.id(), size)));
+                        ui.label(egui::RichText::new(format!("{} x {}", w, h)).small().weak());
+                    }
+                }
 
                 ui.separator();
                 ui.label(egui::RichText::new("Export (via MCP)").strong());
@@ -696,6 +902,15 @@ fn default_project_path() -> String {
         .join("Crater");
     let _ = std::fs::create_dir_all(&base);
     base.join("project.ctr").display().to_string()
+}
+
+const RENDER_FORMATS: &[&str] = &["png", "svg"];
+const RENDER_VIEWS: &[&str] = &["iso", "front", "back", "left", "right", "top", "quad"];
+const RENDER_SIZES: &[usize] = &[256, 512, 1024, 2048];
+const RENDER_MODES: &[&str] = &["shaded", "section", "wire", "scale"];
+
+fn default_render_path() -> String {
+    dirs_temp("crater").join("crater_render.png").display().to_string()
 }
 
 fn with_ext(path: &str, ext: &str) -> String {

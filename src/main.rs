@@ -21,6 +21,29 @@ fn main() -> eframe::Result<()> {
         }
     }
 
+    if args.first().map(String::as_str) == Some("--render-check") {
+        let out = args.get(1).cloned().unwrap_or_else(|| "render.png".into());
+        let server = match mcp::find_server() {
+            Some(s) => s,
+            None => { eprintln!("sculta-mcp.exe not found"); std::process::exit(1); }
+        };
+        let mut client = match mcp::McpClient::spawn(&server) {
+            Ok(c) => c,
+            Err(e) => { eprintln!("{e}"); std::process::exit(1); }
+        };
+        // Need a scene first.
+        let obj = app::dirs_temp("crater").join("rc.obj");
+        let _ = client.call_tool("eval", serde_json::json!({"code":"part = box(2,2,2)","strict":true,"scene":true,"inline":false,"out":[obj.display().to_string()]}));
+        let reply = match client.call_tool("export", serde_json::json!({"path":out,"scene":true,"inline":true,"size":512,"view":"iso","mode":"shaded"})) {
+            Ok(r) => r,
+            Err(e) => { eprintln!("{e}"); std::process::exit(1); }
+        };
+        println!("isError={} text:\n{}", reply.is_error, reply.text);
+        if let Some(b) = reply.png { std::fs::write(&out, &b).ok(); println!("wrote inline png {} bytes", b.len()); }
+        else if std::path::Path::new(&out).exists() { println!("wrote file {}", out); }
+        return Ok(());
+    }
+
     if args.first().map(String::as_str) == Some("--project-check") {
         let path = args.get(1).cloned().unwrap_or_else(|| "project.ctr".into());
         return match app::project_smoke(&path) {
