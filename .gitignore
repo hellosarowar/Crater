@@ -1,0 +1,21 @@
+# build output we do not ship
+/target
+/installer/target
+/installer/payload
+/upstream
+
+# tool / temp files
+*.wixpdb
+*.log
+*.ctr
+/selftest.crs
+/msi-install.log
+/ui*.png
+/iconcheck.png
+/setupicon.png
+/test.ctr
+
+# keep dist/ (the shipped binaries), but drop crash dumps
+/dist/*.dmp
+/dist/*.pdb
+/dist/*.obj

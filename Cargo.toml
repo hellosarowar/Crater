@@ -1,0 +1,15 @@
+[package]
+name = "crater"
+version = "0.1.1"
+edition = "2021"
+description = "Crater - viewport and MCP client for the Sculta modeling engine"
+license = "GPL-3.0-or-later"
+
+[dependencies]
+eframe = "0.28"
+serde_json = "1"
+png = "0.17"
+
+[profile.release]
+opt-level = 3
+lto = "thin"

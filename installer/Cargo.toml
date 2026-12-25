@@ -1,0 +1,16 @@
+[workspace]
+
+[package]
+name = "crater-setup"
+version = "0.1.1"
+edition = "2021"
+description = "Windows installer for Crater"
+
+[[bin]]
+name = "Crater-Setup"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = "z"
+lto = true
+strip = true
